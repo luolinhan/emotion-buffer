@@ -22,19 +22,22 @@ export default function LoginPage() {
     setError('');
 
     try {
+      console.log('发送验证码到:', phone);
       const response = await fetch('/api/sms/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone }),
       });
       const result = await response.json();
+      console.log('验证码发送结果:', result);
 
       if (result.success) {
         setCodeSent(true);
       } else {
         setError(result.message || '验证码发送失败');
       }
-    } catch {
+    } catch (e) {
+      console.error('验证码发送错误:', e);
       setError('验证码发送失败，请重试');
     } finally {
       setSendingCode(false);
@@ -42,27 +45,36 @@ export default function LoginPage() {
   };
 
   const handleLogin = async () => {
-    if (phone.length !== 11 || code.length !== 6) return;
+    console.log('登录按钮点击', { phone, code, phoneLen: phone.length, codeLen: code.length, loading });
+
+    if (phone.length !== 11 || code.length !== 6 || loading) {
+      console.log('登录条件不满足，返回');
+      return;
+    }
 
     setLoading(true);
     setError('');
 
     try {
+      console.log('开始登录...');
       const formData = new FormData();
       formData.set('phone', phone);
       formData.set('code', code);
 
       const result = await loginAction(formData);
+      console.log('登录结果:', result);
 
       if (result.success) {
+        console.log('登录成功，跳转到 /onboarding');
         router.push('/onboarding');
         router.refresh();
       } else {
         setError(result.error || '登录失败');
+        setLoading(false);
       }
-    } catch {
+    } catch (e) {
+      console.error('登录错误:', e);
       setError('登录失败，请重试');
-    } finally {
       setLoading(false);
     }
   };

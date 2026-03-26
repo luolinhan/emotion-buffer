@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>登录测试</title>
+</head>
+<body>
+  <h1>登录功能测试</h1>
+
+  <div>
+    <label>手机号：</label>
+    <input type="tel" id="phone" value="13800138000" maxlength="11">
+    <button id="sendCode">发送验证码</button>
+  </div>
+
+  <div>
+    <label>验证码：</label>
+    <input type="tel" id="code" value="123456" maxlength="6">
+  </div>
+
+  <button id="login">登录</button>
+
+  <div id="result"></div>
+
+  <script>
+    const API_BASE = 'http://100.64.93.19:3000';
+
+    document.getElementById('sendCode').onclick = async () => {
+      const phone = document.getElementById('phone').value;
+      const result = document.getElementById('result');
+
+      result.textContent = '发送中...';
+
+      try {
+        const res = await fetch(`${API_BASE}/api/sms/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone })
+        });
+        const data = await res.json();
+        result.textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        result.textContent = '错误: ' + e.message;
+      }
+    };
+
+    document.getElementById('login').onclick = async () => {
+      const phone = document.getElementById('phone').value;
+      const code = document.getElementById('code').value;
+      const result = document.getElementById('result');
+
+      result.textContent = '登录中...';
+
+      try {
+        const formData = new FormData();
+        formData.set('phone', phone);
+        formData.set('code', code);
+
+        const res = await fetch(`${API_BASE}/login`, {
+          method: 'POST',
+          body: formData
+        });
+
+        result.textContent = `状态: ${res.status}\n响应: ${await res.text()}`;
+      } catch (e) {
+        result.textContent = '错误: ' + e.message;
+      }
+    };
+  </script>
+</body>
+</html>
