@@ -37,6 +37,7 @@ export interface UserProfile {
 // Session 用户信息
 export interface SessionUser {
   id: string;
+  userId?: string;
   phone: string;
   nickname: string;
   ageConfirmed: boolean;
@@ -91,7 +92,7 @@ export async function loginWithPhone(phone: string): Promise<{ user: User; profi
 // 设置 session
 export async function setSession(userId: string, phone: string, nickname: string, ageConfirmed: boolean): Promise<void> {
   const cookieStore = await cookies();
-  const sessionData = JSON.stringify({ userId, phone, nickname, ageConfirmed });
+  const sessionData = JSON.stringify({ id: userId, userId, phone, nickname, ageConfirmed });
   cookieStore.set(SESSION_COOKIE, sessionData, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -110,6 +111,9 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     if (!sessionData) return null;
 
     const session = JSON.parse(sessionData) as SessionUser;
+    if (!session.id && session.userId) {
+      return { ...session, id: session.userId };
+    }
     return session;
   } catch {
     return null;

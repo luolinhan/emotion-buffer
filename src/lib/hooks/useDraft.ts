@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 const DRAFT_KEY = "emotion-buffer-draft";
+const DRAFT_CHANGE_EVENT = "emotion-buffer-draft-change";
 
 interface Draft {
   content: string;
@@ -11,26 +12,42 @@ interface Draft {
   savedAt: number;
 }
 
-export function useDraft() {
-  const [draft, setDraft] = useState<Draft | null>(null);
+function readDraft(): Draft | null {
+  if (typeof window === "undefined") return null;
 
-  // 加载草稿
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(DRAFT_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Draft;
-        // 草稿保留 7 天
-        if (Date.now() - parsed.savedAt < 7 * 24 * 60 * 60 * 1000) {
-          setDraft(parsed);
-        } else {
-          localStorage.removeItem(DRAFT_KEY);
-        }
-      }
-    } catch (e) {
-      console.error("加载草稿失败:", e);
+  try {
+    const saved = localStorage.getItem(DRAFT_KEY);
+    if (!saved) return null;
+
+    const parsed = JSON.parse(saved) as Draft;
+    if (Date.now() - parsed.savedAt < 7 * 24 * 60 * 60 * 1000) {
+      return parsed;
     }
-  }, []);
+
+    localStorage.removeItem(DRAFT_KEY);
+    return null;
+  } catch (e) {
+    console.error("加载草稿失败:", e);
+    return null;
+  }
+}
+
+function emitDraftChange(): void {
+  window.dispatchEvent(new Event(DRAFT_CHANGE_EVENT));
+}
+
+function subscribeToDraft(callback: () => void): () => void {
+  window.addEventListener("storage", callback);
+  window.addEventListener(DRAFT_CHANGE_EVENT, callback);
+
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(DRAFT_CHANGE_EVENT, callback);
+  };
+}
+
+export function useDraft() {
+  const draft = useSyncExternalStore(subscribeToDraft, readDraft, () => null);
 
   // 保存草稿
   const saveDraft = useCallback((content: string, scene: string | null, preference: string | null) => {
@@ -42,7 +59,7 @@ export function useDraft() {
         savedAt: Date.now(),
       };
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      setDraft(draft);
+      emitDraftChange();
     } catch (e) {
       console.error("保存草稿失败:", e);
     }
@@ -52,7 +69,7 @@ export function useDraft() {
   const clearDraft = useCallback(() => {
     try {
       localStorage.removeItem(DRAFT_KEY);
-      setDraft(null);
+      emitDraftChange();
     } catch (e) {
       console.error("清除草稿失败:", e);
     }
@@ -63,7 +80,7 @@ export function useDraft() {
 
 // 自动保存 hook
 export function useAutoSave(content: string, scene: string | null, preference: string | null, enabled: boolean = true) {
-  const { saveDraft, clearDraft } = useDraft();
+  const { saveDraft } = useDraft();
 
   useEffect(() => {
     if (!enabled || !content.trim()) return;

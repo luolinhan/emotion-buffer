@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Sparkles, Send, ChevronDown } from "lucide-react";
 import { useDraft, useAutoSave } from "@/lib/hooks/useDraft";
 
@@ -28,23 +28,16 @@ const templates = [
 ];
 
 export default function PostPage() {
-  const [content, setContent] = useState("");
-  const [selectedScene, setSelectedScene] = useState<string | null>(null);
-  const [selectedPreference, setSelectedPreference] = useState<string | null>(null);
+  const [contentValue, setContentValue] = useState<string | undefined>();
+  const [sceneValue, setSceneValue] = useState<string | null | undefined>();
+  const [preferenceValue, setPreferenceValue] = useState<string | null | undefined>();
   const [showTemplates, setShowTemplates] = useState(false);
-  const [draftRestored, setDraftRestored] = useState(false);
 
-  const { draft, saveDraft, clearDraft } = useDraft();
+  const { draft, clearDraft } = useDraft();
 
-  // 恢复草稿
-  useEffect(() => {
-    if (draft && !draftRestored) {
-      setContent(draft.content);
-      setSelectedScene(draft.scene);
-      setSelectedPreference(draft.preference);
-      setDraftRestored(true);
-    }
-  }, [draft, draftRestored]);
+  const content = contentValue ?? draft?.content ?? "";
+  const selectedScene = sceneValue !== undefined ? sceneValue : draft?.scene ?? null;
+  const selectedPreference = preferenceValue !== undefined ? preferenceValue : draft?.preference ?? null;
 
   // 自动保存草稿
   useAutoSave(content, selectedScene, selectedPreference, content.length > 0);
@@ -52,10 +45,10 @@ export default function PostPage() {
   const handleTemplateClick = (template: string) => {
     if (content) {
       if (confirm("是否替换当前内容？")) {
-        setContent(template);
+        setContentValue(template);
       }
     } else {
-      setContent(template);
+      setContentValue(template);
     }
     setShowTemplates(false);
   };
@@ -92,7 +85,7 @@ export default function PostPage() {
           <textarea
             placeholder="在这里说出你的心事……"
             value={content}
-            onChange={(e) => setContent(e.target.value.slice(0, 1000))}
+            onChange={(e) => setContentValue(e.target.value.slice(0, 1000))}
             className="textarea-base min-h-[200px] py-3 text-base"
           />
           <div className="absolute bottom-3 right-3 text-xs text-muted-foreground">
@@ -133,7 +126,7 @@ export default function PostPage() {
             {sceneTags.map((tag) => (
               <button
                 key={tag.id}
-                onClick={() => setSelectedScene(selectedScene === tag.id ? null : tag.id)}
+                onClick={() => setSceneValue(selectedScene === tag.id ? null : tag.id)}
                 className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                   selectedScene === tag.id
                     ? "bg-primary text-primary-foreground"
@@ -153,7 +146,7 @@ export default function PostPage() {
             {replyPreferences.map((pref) => (
               <button
                 key={pref.id}
-                onClick={() => setSelectedPreference(selectedPreference === pref.id ? null : pref.id)}
+                onClick={() => setPreferenceValue(selectedPreference === pref.id ? null : pref.id)}
                 className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
                   selectedPreference === pref.id
                     ? "border-primary bg-primary/5"
@@ -172,7 +165,12 @@ export default function PostPage() {
           <div className="text-xs text-muted-foreground bg-muted/50 rounded-md px-3 py-2 flex items-center justify-between">
             <span>✓ 内容已自动保存</span>
             <button
-              onClick={() => { clearDraft(); setContent(""); }}
+              onClick={() => {
+                clearDraft();
+                setContentValue("");
+                setSceneValue(null);
+                setPreferenceValue(null);
+              }}
               className="text-primary hover:underline"
             >
               清除

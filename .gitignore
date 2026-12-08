@@ -20,6 +20,10 @@
 # production
 /build
 
+# local sqlite data
+/data/*.db
+/data/*.db.backup
+
 # misc
 .DS_Store
 *.pem

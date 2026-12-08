@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Heart, Trash2, ChevronRight, MessageCircle, Bookmark, Empty } from "lucide-react";
+import { Heart, Trash2, ChevronRight, MessageCircle, Bookmark } from "lucide-react";
 
 // 模拟数据
 const mockRecords = [

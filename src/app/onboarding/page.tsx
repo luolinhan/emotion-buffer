@@ -1,17 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Shield, Heart, AlertCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { confirmAgeAction } from "@/lib/actions";
 
 export default function OnboardingPage() {
   const [agreed, setAgreed] = useState(false);
-  const [step, setStep] = useState<"intro" | "confirm">("intro");
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
 
   const handleConfirm = () => {
     if (!agreed) return;
-    // TODO: 保存年龄确认状态，跳转到发声页
-    console.log("年龄确认完成");
-    window.location.href = "/post";
+
+    startTransition(async () => {
+      const result = await confirmAgeAction();
+      if (result.success) {
+        router.push("/post");
+        router.refresh();
+      }
+    });
   };
 
   return (
@@ -33,7 +41,7 @@ export default function OnboardingPage() {
             <div>
               <h3 className="font-medium text-foreground">前台完全匿名</h3>
               <p className="text-sm text-muted-foreground">
-                你会获得一个随机昵称（如"晚风2741"），所有人看到的都是这个昵称，不知道你是谁。
+                你会获得一个随机昵称（如「晚风2741」），所有人看到的都是这个昵称，不知道你是谁。
               </p>
             </div>
           </div>
@@ -86,10 +94,10 @@ export default function OnboardingPage() {
       <div className="px-6 pb-8">
         <button
           onClick={handleConfirm}
-          disabled={!agreed}
+          disabled={!agreed || isPending}
           className="btn-primary w-full h-12 text-base"
         >
-          进入平台
+          {isPending ? "进入中..." : "进入平台"}
         </button>
         <div className="flex items-center justify-center gap-1 mt-4 text-xs text-muted-foreground">
           <Shield className="w-3 h-3" />
